@@ -5,6 +5,12 @@ database (by writing SQL) and from company documents (with citations), and it pr
 approvals that the manager confirms with a button. The same tools are available to Claude
 Desktop and Cursor over MCP.
 
+![TeamPilot answering "Show leave taken per department this month as a chart" with a bar chart, next to the Pending approvals panel](assets/teampilot-chat.png)
+
+*Asked for leave per department as a chart, the agent writes the SQL, draws the chart and
+summarises it. The Pending approvals panel shows each request's balance check, the
+consecutive-days limit and who else is away.*
+
 | # | Stage | State |
 |---|-------|-------|
 | 1 | Data generator → PostgreSQL | ✅ |
