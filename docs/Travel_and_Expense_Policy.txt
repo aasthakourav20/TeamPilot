@@ -1,0 +1,83 @@
+TRAVEL AND EXPENSE POLICY
+TeamPilot Technologies Pvt. Ltd. | Policy FIN-02 | Version 4.0 | Effective 1 January 2026 | Owner: Finance
+
+1. PURPOSE AND SCOPE
+
+This policy covers business travel and work-related expenses for all employees. It explains what needs approval, what the company pays for, and how to claim reimbursement. Questions go to finance@teampilot.example.
+
+2. APPROVAL BEFORE TRAVEL
+
+All business travel needs a travel request in the HRMS before booking.
+- Domestic travel is approved by the reporting manager.
+- International travel is approved by the department head and the CEO.
+Book through the travel desk (travel@teampilot.example) at least 7 days before domestic flights and at least 21 days before international flights. Late bookings need a reason in the travel request.
+
+3. TRAVEL CLASS
+
+Air: economy class for all employees. Department heads may fly premium economy on international flights longer than 8 hours.
+Train: AC 2-tier for all employees; AC first class for department heads.
+Airport and station transfers: app-based cabs at actual cost.
+
+4. HOTEL LIMITS PER NIGHT (INCLUDING TAXES)
+
+Metro cities (Mumbai, Delhi NCR, Bengaluru, Chennai, Hyderabad, Pune, Kolkata):
+- Employees: up to INR 7,000
+- Managers and department heads: up to INR 10,000
+Other cities:
+- Employees: up to INR 5,000
+- Managers and department heads: up to INR 7,500
+International: up to USD 180 per night for all employees.
+Use the company's partner hotels where available. Stays with friends or family do not earn a hotel allowance.
+
+5. DAILY ALLOWANCE (PER DIEM)
+
+The daily allowance covers meals, tips and small incidental costs. No receipts are needed.
+- Domestic metro cities: INR 1,500 per day
+- Other domestic cities: INR 1,200 per day
+- International: USD 60 per day
+Half the daily allowance is paid for travel days shorter than 8 hours. Meals provided by a client or a conference reduce the allowance by INR 400 per meal.
+
+6. LOCAL TRAVEL
+
+- Cabs and autos for business purposes: actual cost, with receipts.
+- Own car: INR 12 per km. Own two-wheeler: INR 5 per km. Log the start, end and purpose of each trip.
+- Daily travel between home and office is not reimbursed.
+
+7. CLIENT ENTERTAINMENT
+
+Client meals and entertainment are reimbursed up to INR 2,500 per person. List the attendees and the business purpose in the claim. Spending above INR 15,000 for one event needs the department head's approval in advance.
+
+8. PHONE AND INTERNET
+
+- Mobile phone bills: up to INR 1,500 per month for Sales staff and managers.
+- Home internet for work from home: up to INR 1,000 per month for all confirmed employees (see the Work From Home Policy).
+
+9. NOT REIMBURSED
+
+- Alcohol, except during approved client entertainment
+- Traffic fines and parking penalties
+- Personal expenses such as minibar, spa, movies or shopping
+- Laundry on trips shorter than 4 nights
+- Seat or class upgrades not covered by this policy
+- Expenses of family members travelling with the employee
+
+10. HOW TO CLAIM
+
+- Submit claims in the HRMS within 30 days of returning from the trip or of incurring the expense. Claims older than 90 days are not paid.
+- Attach a receipt for every expense above INR 500. Expenses above INR 5,000 need a GST invoice in the company's name.
+- If a receipt is lost, a self-declaration is accepted for up to INR 1,000 per trip.
+- The reporting manager approves the claim. Claims approved by the 20th of the month are paid with that month's salary; later approvals are paid the following month.
+
+11. APPROVAL LIMITS FOR CLAIMS
+
+- Up to INR 25,000: reporting manager
+- INR 25,001 to INR 1,00,000: department head
+- Above INR 1,00,000: Finance Controller (Amit Bansal)
+
+12. TRAVEL ADVANCES
+
+Employees may request an advance of up to 75% of the estimated trip cost. Settle the advance with a claim within 15 days of returning. Unsettled advances are recovered from salary.
+
+13. MISUSE
+
+False or inflated claims are a disciplinary offence and are recovered from salary.

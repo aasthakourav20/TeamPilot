@@ -1,0 +1,161 @@
+name: teampilot
+
+x-db-env: &db-env
+  POSTGRES_USER: ${POSTGRES_USER:-teampilot}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-teampilot}
+  POSTGRES_DB: ${POSTGRES_DB:-teampilot}
+
+# Shared by api, worker and docs-seed (all built from ./backend).
+x-backend-env: &backend-env
+  DATABASE_URL: postgresql://${POSTGRES_USER:-teampilot}:${POSTGRES_PASSWORD:-teampilot}@postgres:5432/${POSTGRES_DB:-teampilot}
+  READONLY_DATABASE_URL: postgresql://${READONLY_USER:-hr_readonly}:${READONLY_PASSWORD:-readonly_pw}@postgres:5432/${POSTGRES_DB:-teampilot}
+  # Model provider: a hosted OpenAI-compatible API by default (see run.md).
+  # For local Ollama instead: LLM_PROVIDER=ollama and `docker compose --profile local-llm up -d`.
+  LLM_PROVIDER: ${LLM_PROVIDER:-openai}
+  LLM_BASE_URL: ${LLM_BASE_URL:-https://generativelanguage.googleapis.com/v1beta/openai}
+  LLM_API_KEY: ${LLM_API_KEY:-}
+  OLLAMA_URL: http://ollama:11434
+  CHAT_MODEL: ${CHAT_MODEL:-gemini-3.5-flash-lite}
+  EMBED_MODEL: ${EMBED_MODEL:-gemini-embedding-001}
+  KAFKA_BOOTSTRAP: kafka:9092
+  UPLOAD_DIR: /data/uploads
+  TZ_NAME: ${TZ_NAME:-Asia/Kolkata}
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      <<: *db-env
+      READONLY_USER: ${READONLY_USER:-hr_readonly}
+      READONLY_PASSWORD: ${READONLY_PASSWORD:-readonly_pw}
+      TZ: ${TZ_NAME:-Asia/Kolkata}
+      PGTZ: ${TZ_NAME:-Asia/Kolkata}
+    ports: ["5432:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  kafka:
+    image: apache/kafka:3.8.0
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,EXTERNAL://:29092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,EXTERNAL://localhost:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_NUM_PARTITIONS: 1
+    ports: ["29092:29092"]
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+
+  # Local models: only started with `--profile local-llm`.
+  ollama:
+    image: ollama/ollama:latest
+    profiles: [local-llm]
+    ports: ["11434:11434"]
+    volumes:
+      - ollama:/root/.ollama
+    # Uncomment on a machine with an NVIDIA GPU:
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices: [{ driver: nvidia, count: all, capabilities: [gpu] }]
+
+  # One-shot: pull the chat and embedding models into the ollama volume.
+  ollama-pull:
+    image: ollama/ollama:latest
+    profiles: [local-llm]
+    depends_on: [ollama]
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["/bin/sh", "-c", "sleep 3 && ollama pull qwen2.5:3b && ollama pull nomic-embed-text"]
+    restart: "no"
+
+  generator:
+    build: ./generator
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-teampilot}:${POSTGRES_PASSWORD:-teampilot}@postgres:5432/${POSTGRES_DB:-teampilot}
+      TZ_NAME: ${TZ_NAME:-Asia/Kolkata}
+      SEED: ${SEED:-42}
+      HISTORY_DAYS: ${HISTORY_DAYS:-90}
+      TICK_SECONDS: ${TICK_SECONDS:-5}
+      LEAVE_REQUEST_PROB: ${LEAVE_REQUEST_PROB:-0.05}
+    restart: unless-stopped
+
+  api:
+    build: ./backend
+    depends_on:
+      postgres: { condition: service_healthy }
+      kafka: { condition: service_started }
+    environment: *backend-env
+    ports: ["8000:8000"]
+    volumes:
+      - uploads:/data/uploads
+    restart: unless-stopped
+
+  # Kafka consumer: parse -> chunk -> embed (nomic-embed-text) -> pgvector.
+  worker:
+    build: ./backend
+    command: ["python", "worker.py"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+    environment: *backend-env
+    volumes:
+      - uploads:/data/uploads
+    restart: unless-stopped
+
+  # One-shot: queue the sample documents in ./docs (skips ones already uploaded).
+  docs-seed:
+    build: ./backend
+    command: ["python", "-m", "app.rag.seed_docs", "/docs"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+    environment: *backend-env
+    volumes:
+      - ./docs:/docs:ro
+      - uploads:/data/uploads
+    restart: "no"
+
+  # React UI, served by nginx, which also proxies /api to the API (incl. SSE).
+  web:
+    build: ./frontend
+    depends_on: [api]
+    ports: ["3000:80"]
+    restart: unless-stopped
+
+  # MCP server over streamable HTTP (Cursor etc.: http://localhost:8001/mcp).
+  # Claude Desktop uses stdio instead: see the README.
+  mcp:
+    build: ./backend
+    command: ["python", "mcp_server.py", "--http", "--host", "0.0.0.0", "--port", "8001"]
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      <<: *backend-env
+      MCP_MANAGER: ${MCP_MANAGER:-Karthik Reddy}
+    ports: ["8001:8001"]
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  ollama:
+  uploads:
